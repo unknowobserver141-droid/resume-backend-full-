@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeAI – Resume & Job Matching Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F8FB;--line:#E6EAF0;--ink:#131C2E;--mute:#5B6B82;--blue:#468FFF;--tint:#EFF4FF;--ok:#16A34A;--bad:#DC2626}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button,input,select,textarea{font:inherit}:focus-visible{outline:3px solid rgba(70,143,255,.5);outline-offset:2px}
+.hide{display:none!important}.mt{margin-top:14px}.mute{color:var(--mute);font-size:13px}
+.btn{padding:11px 18px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.btn:hover{background:#3579E8}.btn:disabled{opacity:.6}.btn.g{background:#fff;color:var(--ink);border:1px solid #D9DEE8}.btn.g:hover{background:var(--tint)}.btn.sm{padding:6px 12px;font-size:12px}
+.btn.d{background:#fff;color:var(--bad);border:1px solid #FECACA}.w{width:100%;margin-top:12px}
+input,select,textarea{width:100%;padding:11px 13px;margin:5px 0 8px;border:1px solid #D9DEE8;border-radius:8px;font-size:14px;background:#fff}
+input:focus,textarea:focus{border-color:var(--blue);outline:0}label{font-size:13px;font-weight:600}
+.msg{font-size:13px;font-weight:600;margin-top:10px;min-height:18px}.err{color:#E11D48}.good{color:var(--ok)}
+.logo{font-weight:800;font-size:19px}
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.ac{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:32px 28px}
+.ac h2{margin:12px 0 4px}.swap{background:none;border:0;color:var(--blue);font-weight:600;font-size:13px;cursor:pointer;margin-top:14px;display:block}
+#app{display:none;min-height:100vh}#app.on{display:flex}
+.side{width:230px;background:#fff;border-right:1px solid var(--line);padding:22px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+.nav{padding:11px 12px;border-radius:8px;color:var(--mute);font-size:14px;font-weight:600;cursor:pointer;background:none;border:0;text-align:left}
+.nav.on,.nav:hover{background:var(--tint);color:var(--blue)}.who{margin-top:auto;font-size:12px;color:var(--mute);word-break:break-all}
+.main{flex:1;padding:26px;max-width:1050px;min-width:0}h1{font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.card{background:#fff;padding:20px;border-radius:12px;border:1px solid var(--line)}.stat small{color:var(--mute);font-size:12px;font-weight:600}.stat h2{font-size:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card h3{font-size:16px;margin-bottom:6px}
+.drop{border:1px dashed #CBD5E1;border-radius:10px;padding:20px;text-align:center;margin:8px 0;cursor:pointer;background:#F8FAFC}.drop:hover,.drop.o{border-color:var(--blue);background:var(--tint)}
+.n{font-size:44px;font-weight:800;line-height:1}.n small{font-size:17px;color:var(--mute);font-weight:600}
+.badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;background:var(--tint);color:var(--blue)}
+.tr{height:6px;background:var(--line);border-radius:9px;margin-top:14px;overflow:hidden}.tr i{display:block;height:100%;width:0;background:var(--blue);transition:width .6s}
+.chip{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin:3px 4px 0 0;background:#F1F5F9;border:1px solid var(--line)}
+.chip.ok{background:#DCFCE7;color:#166534;border-color:#BBF7D0}.chip.no{background:#FEE2E2;color:#991B1B;border-color:#FECACA}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#F8FAFC;margin:6px 0;font-size:14px}
+h4{font-size:13px;margin:14px 0 4px}ul.l{padding-left:18px;font-size:14px}ul.l li{margin:3px 0}
+details{border:1px solid var(--line);border-radius:8px;background:#F8FAFC;margin:6px 0;padding:10px 12px;font-size:14px}summary{cursor:pointer;font-weight:600}
+@media(max-width:800px){#app.on{flex-direction:column}.side{width:100%;flex-direction:row;flex-wrap:wrap;padding:10px}.who{display:none}.grid,.stats{grid-template-columns:1fr}.main{padding:14px}}
+</style></head><body>
+
+<div id="auth"><div class="ac">
+ <div class="logo">ResumeAI</div>
+ <div id="lg"><h2>Log in</h2><p class="mute">Access your profile, resumes and job matches.</p>
+  <label for="le">Email</label><input id="le" type="email" autocomplete="email">
+  <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password">
+  <button class="btn w" onclick="login()">Log in</button><button class="btn g w" onclick="demoMode()">Continue with demo</button>
+  <button class="swap" onclick="authView('su')">New here? Create an account</button></div>
+ <div id="su" class="hide"><h2>Create account</h2><p class="mute">Your candidate profile is created with it.</p>
+  <label for="sn">Full name</label><input id="sn"><label for="sph">Phone</label><input id="sph" type="tel">
+  <label for="se">Email</label><input id="se" type="email"><label for="sp">Password (6+ characters)</label><input id="sp" type="password">
+  <button class="btn w" onclick="signup()">Create account</button><button class="swap" onclick="authView('lg')">Have an account? Log in</button></div>
+ <p class="msg err" id="am" role="alert"></p>
+</div></div>
+
+<div id="app">
+ <aside class="side"><div class="logo" style="margin-bottom:14px">ResumeAI</div>
+  <button class="nav on" data-t="analyze">Analyze resume</button><button class="nav" data-t="jobs">Job roles</button>
+  <button class="nav" data-t="history">Analysis history</button><button class="nav" data-t="profile">My profile</button>
+  <div class="who"><div class="card" style="padding:12px;margin-bottom:10px"><div style="font-weight:700;color:var(--ink);margin-bottom:4px"><span id="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#94A3B8;margin-right:6px"></span><span id="bs">Backend: checking…</span></div>
+ <input id="bu" aria-label="Backend URL" placeholder="https://xxxx.ngrok-free.dev" style="font-size:12px;padding:7px 9px;margin:4px 0"><button class="btn g sm" style="width:100%" onclick="setBackend()">Save & test</button></div><div id="who"></div><button class="btn g w" onclick="logout()">Log out</button></div></aside>
+ <div class="main">
+  <h1 id="hi">Welcome</h1>
+  <div class="stats"><div class="card stat"><small>Resumes analyzed</small><h2 id="sT">0</h2></div><div class="card stat"><small>Best job match</small><h2 id="sB">0%</h2></div><div class="card stat"><small>Job roles</small><h2 id="sJ">0</h2></div></div>
+
+  <div id="t-analyze"><div class="grid">
+   <div class="card"><h3>Upload resume</h3><label for="js">Job role</label><select id="js"></select>
+    <div class="drop" id="drop" tabindex="0" role="button"><b>Click to upload</b> or drop a PDF<div class="mute" id="fn">PDF only, up to 5 MB</div></div>
+    <input type="file" id="rf" accept=".pdf" hidden><button class="btn w" id="ub" onclick="analyzeFile()">Analyze resume</button><p class="msg" id="um" role="status"></p></div>
+   <div class="card"><h3>Job match</h3><div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="n"><span id="rs">0</span><small> / 100</small></div><span class="badge" id="rb">Waiting</span></div>
+    <div class="tr"><i id="bar"></i></div><p class="mute mt" id="rx">Upload a resume to see how well it fits the role.</p><p class="mute" id="ml"></p></div></div>
+   <div class="card mt hide" id="res">
+    <h3>Why this match</h3><p id="why" style="font-size:14px"></p>
+    <h4>Recommended jobs for this resume</h4><div id="rec"></div>
+    <h4>Matched skills</h4><div id="mt"></div><h4>Missing skills</h4><div id="ms"></div>
+    <div class="grid mt"><div><h4>Education found</h4><ul class="l" id="ed"></ul></div><div><h4>Experience found</h4><ul class="l" id="ex"></ul></div></div>
+    <h4>All skills detected</h4><div id="sk"></div>
+    <h4>How to improve this resume</h4><ul class="l" id="fb"></ul><div id="aiw"></div></div></div>
+
+  <div id="t-jobs" class="hide"><div class="grid">
+   <div class="card"><h3 id="jt">Create job role</h3><label for="jti">Title</label><input id="jti">
+    <label for="jsk">Required skills (comma separated)</label><input id="jsk" placeholder="html, css, javascript">
+    <label for="jd">Description</label><textarea id="jd" rows="3"></textarea>
+    <button class="btn" onclick="saveJob()">Save role</button> <button class="btn g hide" id="jc" onclick="resetJob()">Cancel edit</button><p class="msg" id="jm"></p></div>
+   <div class="card"><h3>Your job roles</h3><div id="jl"></div></div></div></div>
+
+  <div id="t-history" class="card hide"><h3>Analysis history</h3><div id="hl"></div></div>
+
+  <div id="t-profile" class="card hide" style="max-width:520px"><h3>Candidate profile</h3>
+   <label for="pn">Full name</label><input id="pn"><label for="pph">Phone</label><input id="pph" type="tel">
+   <label for="phd">Headline</label><input id="phd" placeholder="e.g. Final-year CSE student">
+   <label for="ped">Education</label><textarea id="ped" rows="2"></textarea>
+   <button class="btn" onclick="saveProfile()">Save profile</button><p class="msg" id="pm"></p></div>
+ </div></div>
+
+<script>
+const SB_URL="https://rxykeepuwdrvpmzlcpwn.supabase.co",SB_KEY="sb_publishable_u5h-OEFY1Cefui2qvSWhyw_MnmM4iGo";
+const DEFAULT_API="https://aptly-varying-juiciness.ngrok-free.dev"; // your ngrok URL (no trailing /analyze)
+let apiBase=DEFAULT_API;try{apiBase=localStorage.getItem("apiBase")||DEFAULT_API}catch(e){}
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+const SEED=[{id:1,title:"Frontend Developer",required_skills:"html, css, javascript, react",description:""},{id:2,title:"Backend Developer",required_skills:"python, sql, api, node",description:""},{id:3,title:"Full Stack Developer",required_skills:"html, css, javascript, python, sql",description:""},{id:4,title:"Data Analyst",required_skills:"python, sql, excel, power bi",description:""}];
+const KNOWN=["html","css","javascript","typescript","react","angular","vue","node","express","php","python","java","c++","c#","sql","mysql","postgresql","mongodb","flask","django","api","rest","git","docker","aws","excel","power bi","tableau","pandas","numpy","machine learning","tailwind","bootstrap","figma","linux"];
+let user=null,demo=false,jobs=[],hist=[],prof={},editId=null,nextId=100;
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const skillsOf=j=>String(j.required_skills||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+const has=(t,s)=>new RegExp("(?<![a-z0-9])"+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9])").test(t);
+
+/* ---- navigation ---- */
+function authView(v){$("lg").classList.toggle("hide",v!=="lg");$("su").classList.toggle("hide",v!=="su");$("am").textContent=""}
+document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("on",x===b));["analyze","jobs","history","profile"].forEach(t=>$("t-"+t).classList.toggle("hide",t!==b.dataset.t))});
+function enter(name,email){$("auth").classList.add("hide");$("app").classList.add("on");$("hi").textContent="Welcome, "+name;$("who").textContent=email||"Demo mode (nothing is saved)";loadAll();checkBackend()}
+
+/* ---- backend connection ---- */
+async function checkBackend(){const d=$("dot"),t=$("bs");$("bu").value=apiBase;t.textContent="Backend: checking…";d.style.background="#94A3B8";
+ try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+  const r=await fetch(apiBase+"/health",{headers:{"ngrok-skip-browser-warning":"true"},signal:ctl.signal});clearTimeout(to);
+  const j=await r.json();if(!r.ok||!j.ok)throw new Error("bad health response");
+  d.style.background="#16A34A";t.textContent="Backend online"+(j.ml_ready?"":" (ML model not loaded)");console.log("HEALTH:",j);return true}
+ catch(e){console.warn("Backend check failed:",e);d.style.background="#DC2626";t.textContent="Backend offline (using local match)";return false}}
+async function setBackend(){let u=$("bu").value.trim().replace(/\/+$/,"").replace(/\/analyze$/,"");
+ if(!/^https?:\/\//.test(u)){$("bs").textContent="Enter a full URL starting with https://";return}
+ apiBase=u;try{localStorage.setItem("apiBase",u)}catch(e){}checkBackend()}
+
+/* ---- 1. register + profile ---- */
+function friendly(x,what){const m=String(x&&x.message||x);
+ if(/failed to fetch|networkerror|load failed/i.test(m))return"Couldn't "+what+": the app can't reach Supabase. Check your internet connection, turn off any ad blocker or VPN, and check that your Supabase project isn't paused.";
+ return"Couldn't "+what+": "+m}
+async function signup(){const n=$("sn").value.trim(),p=$("sph").value.trim(),e=$("se").value.trim(),pw=$("sp").value,m=$("am");m.className="msg err";
+ if(!n||!p||!e||!pw){m.textContent="Fill in every field.";return}if(pw.length<6){m.textContent="Use at least 6 characters for the password.";return}
+ try{const {data,error}=await sb.auth.signUp({email:e,password:pw});if(error)throw error;
+  if(data.user)await sb.from("profiles").upsert({id:data.user.id,email:e,full_name:n,phone:p});
+  m.className="msg good";m.textContent="Account created. Confirm your email if asked, then log in.";setTimeout(()=>authView("lg"),1800)}
+ catch(x){console.error("signup error:",x);m.textContent=friendly(x,"sign up")}}
+async function login(){try{const {data,error}=await sb.auth.signInWithPassword({email:$("le").value.trim(),password:$("lp").value});if(error)throw error;
+ demo=false;user=data.user;enter(user.email.split("@")[0],user.email)}catch(x){console.error("login error:",x);$("am").textContent=friendly(x,"log in")}}
+function demoMode(){demo=true;user={id:"demo"};enter("there","")}
+async function logout(){try{await sb.auth.signOut()}catch(e){}location.reload()}
+(async()=>{try{const {data:{user:u}}=await sb.auth.getUser();if(u){user=u;enter(u.email.split("@")[0],u.email)}}catch(e){}})();
+async function saveProfile(){prof={...prof,id:user.id,full_name:$("pn").value.trim(),phone:$("pph").value.trim(),headline:$("phd").value.trim(),education:$("ped").value.trim()};
+ const m=$("pm");if(!demo){const {error}=await sb.from("profiles").upsert(prof);if(error){m.className="msg err";m.textContent="Couldn't save: "+error.message;return}}
+ m.className="msg good";m.textContent="Profile saved."}
+
+/* ---- load ---- */
+async function loadAll(){
+ if(demo){jobs=jobs.length?jobs:[...SEED]}else{
+  try{const a=await sb.from("jobs").select("*").order("id");jobs=a.data&&a.data.length?a.data:SEED}catch(e){jobs=SEED}
+  try{const h=await sb.from("analysis_history").select("*").eq("user_id",user.id).order("created_at",{ascending:false});hist=h.data||[]}catch(e){hist=[]}
+  try{const p=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();prof=p.data||{}}catch(e){}}
+ $("pn").value=prof.full_name||"";$("pph").value=prof.phone||"";$("phd").value=prof.headline||"";$("ped").value=prof.education||"";
+ renderJobs();renderHist()}
+
+/* ---- 3. job roles CRUD ---- */
+function renderJobs(){$("js").innerHTML=jobs.map(j=>`<option value="${esc(j.id)}">${esc(j.title)}</option>`).join("");$("sJ").textContent=jobs.length;
+ $("jl").innerHTML=jobs.map(j=>`<div class="row"><span><b>${esc(j.title)}</b><br>${skillsOf(j).map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</span><span style="white-space:nowrap"><button class="btn g sm" onclick="editJob('${esc(j.id)}')">Edit</button> <button class="btn d sm" onclick="delJob('${esc(j.id)}')">Delete</button></span></div>`).join("")||'<p class="mute">No roles yet. Create one.</p>'}
+function resetJob(){editId=null;$("jt").textContent="Create job role";["jti","jsk","jd"].forEach(i=>$(i).value="");$("jc").classList.add("hide")}
+function editJob(id){const j=jobs.find(x=>String(x.id)===id);if(!j)return;editId=id;$("jt").textContent="Edit job role";$("jti").value=j.title;$("jsk").value=j.required_skills;$("jd").value=j.description||"";$("jc").classList.remove("hide")}
+async function saveJob(){const r={title:$("jti").value.trim(),required_skills:$("jsk").value.trim(),description:$("jd").value.trim()},m=$("jm");m.className="msg err";
+ if(!r.title||!r.required_skills){m.textContent="Add a title and at least one required skill.";return}
+ try{if(demo){if(editId)Object.assign(jobs.find(x=>String(x.id)===editId),r);else jobs.push({id:nextId++,...r})}
+  else if(editId){const {error}=await sb.from("jobs").update(r).eq("id",editId);if(error)throw error}
+  else{const {error}=await sb.from("jobs").insert({...r,created_by:user.id});if(error)throw error}
+  m.className="msg good";m.textContent="Role saved.";resetJob();if(!demo){const a=await sb.from("jobs").select("*").order("id");jobs=a.data}renderJobs()}
+ catch(x){m.textContent="Couldn't save role: "+x.message}}
+async function delJob(id){if(!confirm("Delete this job role?"))return;
+ if(demo)jobs=jobs.filter(x=>String(x.id)!==id);else{const {error}=await sb.from("jobs").delete().eq("id",id);if(error){alert(error.message);return}jobs=jobs.filter(x=>String(x.id)!==id)}renderJobs()}
+
+/* ---- 2. PDF extraction: education, experience, skills ---- */
+async function readPDF(f){const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out="";
+ for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();let y=null;
+  for(const it of c.items){const ny=it.transform[5];if(y!==null&&Math.abs(ny-y)>2)out+="\n";else if(y!==null)out+=" ";out+=it.str;y=ny}out+="\n"}return out}
+function parse(text){const t=text.toLowerCase(),lines=text.split("\n").map(l=>l.trim()).filter(l=>l.length>3);
+ const edRe=/\b(b\.?\s?tech|b\.?e\b|b\.?sc|bca|mca|m\.?tech|m\.?sc|mba|b\.?com|bachelor|master|ph\.?d|diploma|hsc|ssc|university|college|institute)\b/i;
+ const yrRe=/((19|20)\d{2})\s*(-|–|to)\s*((19|20)\d{2}|present|current)/i,roleRe=/\b(intern|engineer|developer|analyst|trainee|worked|freelance|project)\b/i;
+ const education=[...new Set(lines.filter(l=>edRe.test(l)).map(l=>l.slice(0,110)))].slice(0,4);
+ const experience=[...new Set(lines.filter(l=>yrRe.test(l)||(roleRe.test(l)&&/\b(19|20)\d{2}\b/.test(l))).map(l=>l.slice(0,110)))].slice(0,5);
+ let yrs=0;lines.forEach(l=>{const m=l.match(yrRe);if(m){const a=+m[1],b=/present|current/i.test(m[4])?new Date().getFullYear():+m[4];if(b>=a&&b-a<15)yrs+=b-a}});
+ const skills=KNOWN.filter(s=>has(t,s));return {education,experience,skills,years:yrs,words:t.split(/\s+/).length,t}}
+
+/* ---- 4+5. compare, explain, feedback ---- */
+function localFeedback(p,job,matched,missing){const f=[];
+ missing.forEach(s=>f.push(`Add "${s}" with a project or bullet that shows how you used it. ${job.title} roles list it as required.`));
+ if(!p.education.length)f.push("No education section was detected. Add your degree, college and year.");
+ if(!p.experience.length)f.push("No experience dates were detected. Add internships or projects with dates (for example 2024 - 2025).");
+ if(!/\d+\s?%|\b\d{2,}\b\s*(users|clients|requests|records)/i.test(p.t))f.push("Add numbers to your achievements (for example, \"cut load time by 30%\").");
+ if(!/[\w.+-]+@[\w-]+\.\w+/.test(p.t))f.push("No email address was found. Put contact details at the top.");
+ if(p.words<150)f.push("The resume is very short. Add a skills section and project descriptions.");else if(p.words>900)f.push("The resume is long. Keep it to one or two pages.");
+ return f.slice(0,8)}
+async function callApi(text,job,req){try{const r=await fetch(apiBase+"/analyze",{method:"POST",headers:{"Content-Type":"application/json","ngrok-skip-browser-warning":"true"},body:JSON.stringify({resume_text:text,job_title:job.title,job_description:job.description||"",required_skills:req.join(",")})});
+ const d=await r.json();console.log("API RESPONSE:",d);return d}catch(e){console.warn("API unavailable, using local analysis:",e);return null}}
+function renderRecs(p){
+ const recs=jobs.map(j=>{const req=skillsOf(j),m=req.filter(s=>has(p.t,s));return{j,req,m,miss:req.filter(s=>!m.includes(s)),pct:req.length?Math.round(m.length/req.length*100):0}})
+  .sort((a,b)=>b.pct-a.pct||b.m.length-a.m.length).slice(0,5);
+ if(!recs.length||recs[0].pct===0){$("rec").innerHTML='<p class="mute">No role in your list matches this resume yet. Add more skills to the resume, or add more roles in the Job roles tab.</p>';return}
+ $("rec").innerHTML=recs.map((r,i)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1;min-width:190px"><b>${i===0?"Best fit: ":""}${esc(r.j.title)}</b> <span class="mute">${r.m.length}/${r.req.length} skills</span>
+  <div class="tr" style="margin-top:6px"><i style="width:${r.pct}%"></i></div>
+  <span class="mute">${r.miss.length?"To add: "+esc(r.miss.join(", ")):"You have every required skill."}</span></span>
+  <b>${r.pct}%</b><button class="btn g sm" onclick="pickRole('${esc(r.j.id)}')">Analyze for this role</button></div>`).join("")}
+function pickRole(id){$("js").value=id;analyzeFile()}
+const drop=$("drop"),rf=$("rf");drop.onclick=()=>rf.click();drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();rf.click()}};
+["dragover","dragenter"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.add("o")}));
+["dragleave","drop"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.remove("o")}));
+drop.addEventListener("drop",e=>{if(e.dataTransfer.files[0]){rf.files=e.dataTransfer.files;$("fn").textContent=rf.files[0].name}});rf.onchange=()=>{if(rf.files[0])$("fn").textContent=rf.files[0].name};
+const chips=(a,c)=>a.map(s=>`<span class="chip ${c}">${esc(s)}</span>`).join("")||'<span class="mute">None</span>',li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("")||'<li class="mute">Nothing detected</li>';
+async function analyzeFile(){const f=rf.files[0],m=$("um");m.className="msg err";
+ if(!f){m.textContent="Choose a PDF first.";return}if(!/\.pdf$/i.test(f.name)){m.textContent="Upload a .pdf file.";return}if(f.size>5242880){m.textContent="File is over 5 MB. Upload a smaller PDF.";return}
+ const b=$("ub");b.disabled=true;b.textContent="Analyzing…";m.className="msg";m.textContent="";
+ try{const job=jobs.find(j=>String(j.id)===$("js").value)||jobs[0],req=skillsOf(job),text=await readPDF(f);
+  if(text.trim().length<20)throw new Error("No readable text. Use a text-based PDF, not a scan.");
+  const p=parse(text),matched=req.filter(s=>has(p.t,s)),missing=req.filter(s=>!matched.includes(s));
+  let match=req.length?Math.round(matched.length/req.length*100):0,mlScore=null,ai=[],why="";
+  const d=await callApi(text,job,req);
+  if(d){const jm=Number(d.job_match??d.jobmatch);if(!Number.isNaN(jm))match=Math.round(jm);const rs=Number(d.resume_score??d.resumescore);if(!Number.isNaN(rs))mlScore=rs;
+   ai=Array.isArray(d.feedback)?d.feedback:d.feedback?[d.feedback]:[]}
+  why=`You match ${matched.length} of ${req.length} skills required for ${job.title}, so the job match is ${match}%. Each missing skill lowers it by about ${req.length?Math.round(100/req.length):0} points.`+(p.years?` About ${p.years} year(s) of dated experience were found.`:"");
+  const fb=localFeedback(p,job,matched,missing);
+  $("rs").textContent=match;$("bar").style.width=match+"%";const bd=$("rb");bd.textContent=match>=80?"Strong match":match>=50?"Partial match":"Weak match";
+  $("rx").textContent=`${matched.length}/${req.length} required skills found for ${job.title}`;$("ml").textContent=mlScore!==null?`ML resume quality score: ${mlScore}/100`:"ML quality score unavailable (backend offline)";
+  $("why").textContent=why;$("mt").innerHTML=chips(matched,"ok");$("ms").innerHTML=chips(missing,"no");$("ed").innerHTML=li(p.education);$("ex").innerHTML=li(p.experience);$("sk").innerHTML=chips(p.skills,"");
+  $("fb").innerHTML=li(fb);renderRecs(p);$("aiw").innerHTML=ai.length?`<h4>AI suggestions</h4><ul class="l">${li(ai)}</ul>`:"";$("res").classList.remove("hide");
+  const row={job_id:job.id,job_role:job.title,resume_filename:f.name,match_score:match,resume_score:mlScore,matched_skills:matched.join(", "),missing_skills:missing.join(", "),education:p.education.join(" | "),experience:p.experience.join(" | "),extracted_skills:p.skills.join(", "),ai_feedback:[...fb,...ai].join("\n"),created_at:new Date().toISOString()};
+  if(demo)hist.unshift(row);else{try{await sb.storage.from("resumes").upload(`${user.id}/${Date.now()}_${f.name}`,f)}catch(e){}
+   const {error}=await sb.from("analysis_history").insert({user_id:user.id,...row,job_id:Number.isInteger(+job.id)?job.id:null});if(error)throw error;await loadAll()}
+  renderHist();m.className="msg good";m.textContent="Analysis complete.";$("res").scrollIntoView({behavior:"smooth"})}
+ catch(x){m.className="msg err";m.textContent="Analysis failed: "+x.message}b.disabled=false;b.textContent="Analyze resume"}
+function renderHist(){$("sT").textContent=hist.length;$("sB").textContent=(hist.length?Math.max(...hist.map(r=>r.match_score||0)):0)+"%";
+ $("hl").innerHTML=hist.map(r=>`<details><summary>${esc(r.resume_filename)} · ${esc(r.job_role)} · ${esc(r.match_score)}%</summary>
+  <h4>Matched</h4>${chips(String(r.matched_skills||"").split(", ").filter(Boolean),"ok")}<h4>Missing</h4>${chips(String(r.missing_skills||"").split(", ").filter(Boolean),"no")}
+  <h4>Education</h4><p class="mute">${esc(r.education)||"None detected"}</p><h4>Experience</h4><p class="mute">${esc(r.experience)||"None detected"}</p>
+  <h4>Feedback</h4><ul class="l">${li(String(r.ai_feedback||"").split("\n").filter(Boolean))}</ul></details>`).join("")||'<p class="mute">No analyses yet. Analyze a resume to see it here.</p>'}
+</script></body></html>
